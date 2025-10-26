@@ -11,6 +11,11 @@ LetterOpenerWeb::Config.class_eval do
                 :aws_secret_access_key,
                 :aws_region,
                 :aws_bucket
+  attr_writer :aws_bucket_prefix
+
+  def aws_bucket_prefix
+    @aws_bucket_prefix ||= 'letters'
+  end
 end
 
 module LetterOpenerWeb

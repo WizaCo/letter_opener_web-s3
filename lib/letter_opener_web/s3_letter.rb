@@ -22,15 +22,19 @@ module LetterOpenerWeb
       LetterOpenerWeb.config.aws_bucket
     end
 
+    def self.bucket_prefix
+      LetterOpenerWeb.config.aws_bucket_prefix
+    end
+
     def self.search
       response = aws_client.list_objects_v2(
         bucket: bucket,
         delimiter: '/',
-        prefix: 'letters/'
+        prefix: "#{bucket_prefix}/"
       )
 
       letters = response.common_prefixes.map do |prefix|
-        id = prefix.prefix.delete_prefix('letters/').delete_suffix('/')
+        id = prefix.prefix.delete_prefix("#{bucket_prefix}/").delete_suffix('/')
 
         # Get the last modified time from one of the files in this letter
         obj = aws_client.list_objects_v2(
@@ -52,7 +56,7 @@ module LetterOpenerWeb
     def self.destroy_all
       response = aws_client.list_objects_v2(
         bucket: bucket,
-        prefix: 'letters/'
+        prefix: "#{bucket_prefix}/"
       )
 
       return if response.contents.empty?
@@ -96,7 +100,7 @@ module LetterOpenerWeb
       @attachments ||= begin
         response = aws_client.list_objects_v2(
           bucket: self.class.bucket,
-          prefix: "letters/#{id}/attachments/"
+          prefix: "#{self.class.bucket_prefix}/#{id}/attachments/"
         )
 
         response.contents.each_with_object({}) do |obj, hash|
@@ -112,7 +116,7 @@ module LetterOpenerWeb
 
       response = aws_client.list_objects_v2(
         bucket: self.class.bucket,
-        prefix: "letters/#{id}/"
+        prefix: "#{self.class.bucket_prefix}/#{id}/"
       )
 
       return if response.contents.empty?
@@ -142,7 +146,7 @@ module LetterOpenerWeb
 
       response = aws_client.get_object(
         bucket: self.class.bucket,
-        key: "letters/#{id}/attachments/#{filename}"
+        key: "#{self.class.bucket_prefix}/#{id}/attachments/#{filename}"
       )
 
       content = response.body.read
@@ -162,7 +166,7 @@ module LetterOpenerWeb
     def read_file(style)
       response = aws_client.get_object(
         bucket: self.class.bucket,
-        key: "letters/#{id}/#{style}.html"
+        key: "#{self.class.bucket_prefix}/#{id}/#{style}.html"
       )
       response.body.read
     rescue Aws::S3::Errors::NoSuchKey
@@ -172,7 +176,7 @@ module LetterOpenerWeb
     def file_exists?(style)
       aws_client.head_object(
         bucket: self.class.bucket,
-        key: "letters/#{id}/#{style}.html"
+        key: "#{self.class.bucket_prefix}/#{id}/#{style}.html"
       )
       true
     rescue Aws::S3::Errors::NotFound, Aws::S3::Errors::NoSuchKey

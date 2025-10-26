@@ -33,7 +33,7 @@ module LetterOpenerWeb
         file_path = "#{location}/#{style}.html"
         next unless File.exist?(file_path)
 
-        s3_key = "letters/#{letter_id}/#{style}.html"
+        s3_key = "#{bucket_prefix}/#{letter_id}/#{style}.html"
         upload_file(file_path, s3_key, 'text/html')
       end
     end
@@ -44,7 +44,7 @@ module LetterOpenerWeb
 
       Dir.glob("#{attachments_dir}/*").each do |file_path|
         filename = File.basename(file_path)
-        s3_key = "letters/#{letter_id}/attachments/#{filename}"
+        s3_key = "#{bucket_prefix}/#{letter_id}/attachments/#{filename}"
         content_type = detect_content_type(file_path)
         upload_file(file_path, s3_key, content_type)
       end
@@ -79,6 +79,10 @@ module LetterOpenerWeb
 
     def bucket
       LetterOpenerWeb.config.aws_bucket
+    end
+
+    def bucket_prefix
+      LetterOpenerWeb.config.aws_bucket_prefix
     end
 
     def detect_content_type(file_path)
